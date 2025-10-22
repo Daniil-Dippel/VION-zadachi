@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TaskBoard — Проектные задачи</title>
+    <style>
+        :root {
+            --bg: #0f1724;
+            --card: #0b1220;
+            --muted: #9aa4b2;
+            --accent: #7c5cff;
+            --success: #22c55e;
+            --danger: #f87171
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            background: linear-gradient(180deg, #071026 0%, #081129 100%);
+            color: #e6eef8;
+            min-height: 100vh;
+            padding: 24px
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px
+        }
+
+        h1 {
+            font-size: 24px;
+            margin: 0 0 16px 0
+        }
+
+        .tasks-column {
+            flex: 1;
+            min-width: 320px
+        }
+
+        .plan-column {
+            flex: 0 0 300px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 16px;
+            height: fit-content;
+        }
+
+        .task-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .task-card.blocked {
+            filter: grayscale(80%) opacity(0.5);
+        }
+
+        .task-card h2 {
+            margin: 0 0 4px 0;
+            font-size: 18px
+        }
+
+        .task-card p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px
+        }
+
+        .task-card .assignee {
+            font-size: 13px;
+            color: var(--accent);
+        }
+
+        .btn {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: default
+        }
+
+        .completed-list {
+            margin-top: 12px
+        }
+
+        .completed-item {
+            background: rgba(34, 197, 94, 0.12);
+            padding: 8px;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            font-size: 14px
+        }
+
+        /* modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(1, 6, 12, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999
+        }
+
+        .modal {
+            background: var(--card);
+            padding: 18px;
+            border-radius: 12px;
+            max-width: 720px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .modal h3 {
+            margin-top: 0
+        }
+
+        textarea {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: transparent;
+            color: #e6eef8;
+            padding: 10px;
+            font-size: 14px;
+            min-height: 80px
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="tasks-column">
+            <h1>Задачи проекта</h1>
+            <div id="tasksContainer"></div>
+
+            <h2>Выполненные задачи</h2>
+            <div id="completedList" class="completed-list"></div>
+        </div>
+
+        <div class="plan-column">
+            <h2>Общий план разработки</h2>
+            <p>Мы создаём уникального интеллектуального помощника — полноценного Джарвиса под именем
+                <strong>VION</strong>. Проект состоит из продуманной последовательности шагов:</p>
+            <ul style="line-height:1.6; padding-left: 20px;">
+                <li><strong>Создание активационного механизма</strong> — нейросеть, которая будет распознавать имя VION
+                    и пробуждать нашего ассистента.</li>
+                <li><strong>Разработка команд и сценариев</strong> — VION сможет выполнять ваши команды: открывать
+                    приложения, искать информацию, управлять системой и многое другое.</li>
+                <li><strong>Умная обработка схожих команд</strong> — ИИ научится понимать разные варианты выражений
+                    одной команды, чтобы взаимодействие было естественным и удобным.</li>
+                <li><strong>Расширение возможностей</strong> — VION сможет реагировать на команды, которых нет в списке,
+                    например, рассказывать шутки или анекдоты, делая общение живым и интересным.</li>
+                <li><strong>Изучение технологий</strong> — осваиваем Rust и другие инструменты для создания
+                    высокопроизводительных компонентов.</li>
+                <li><strong>Создание приложения для Windows</strong> — объединяем все разработки в удобный и красивый
+                    интерфейс, чтобы каждый мог использовать VION на своём компьютере.</li>
+            </ul>
+            <p>Каждый шаг проекта важен и вдохновляет команду двигаться вперёд. Здесь видно, кто за что отвечает, что
+                выполнено, и какие задачи впереди. Мы строим будущее, где технологии помогают творить и создавать
+                удивительные вещи!</p>
+        </div>
+    </div>
+
+    <div id="modalRoot" style="display:none"></div>
+
+    <script>
+        const API_URL = 'https://6634593e9bb0df2359a14671.mockapi.io/api/pixel/project/zadacha';
+        let tasks = [
+            {
+                "id": "1",
+                "title": "Обработчик активационной фразы VION",
+                "description": "Разработать мини-нейронную сеть на Python для распознавания активационной фразы 'VION'.",
+                "assignee": "Кащей",
+                "dependency": null,
+                "completed": false,
+                "imageUrl": "./img/ytrewq.jpg"
+            },
+            {
+                "id": "2",
+                "title": "Придумать команды для Джарвиса",
+                "description": "Разработать список команд, которые VION сможет выполнять. Например: 'открой YouTube', 'открой Google', 'открой/закрой диспетчер задач' и т.д.",
+                "assignee": "Ярик",
+                "dependency": null,
+                "completed": false,
+                "imageUrl": "./img/ytrewq2.jpg"
+            },
+            {
+                "id": "3",
+                "title": "Нейросеть для перенаправления похожих команд",
+                "description": "Создать нейросеть на базе ИИ Dual для распознавания схожих команд. Например, если в коде заложена команда 'открой YouTube', а сказано 'запусти YouTube', нейросеть перенаправит её на правильную команду.",
+                "assignee": "Кащей и Султан",
+                "dependency": "2",
+                "completed": false,
+                "imageUrl": "./img/ytrewq3.jpg"
+            },
+            {
+                "id": "4",
+                "title": "Обработка нестандартных команд",
+                "description": "Разработать нейросеть для обработки команд, которых нет в списке, например: 'расскажи анекдот', 'пошути' и т.д.",
+                "assignee": "Кащей и Султан",
+                "dependency": "1",
+                "completed": false,
+                "imageUrl": "./img/ytrewq4.jpg"
+            },
+            {
+                "id": "5",
+                "title": "Ознакомится с выполненной предыдущей задачей",
+                "description": "Всем надо будет выполнить предыдущую задачу на своем ПК используя код и рекомендации от Кащея",
+                "assignee": "Султан, Саламат, Ярик",
+                "dependency": "1",
+                "completed": false,
+                "imageUrl": "./img/ytrewq5.jpg"
+            },
+            {
+                "id": "6",
+                "title": "Изучить Rust",
+                "description": "Изучить язык Rust и понять, как компилировать и запускать файлы типа main.rs.",
+                "assignee": "Саламат",
+                "dependency": null,
+                "completed": false,
+                "imageUrl": "./img/ytrewq6.jpg"
+            },
+            {
+                "id": "7",
+                "title": "Создать приложение для Windows",
+                "description": "Разработать десктопное приложение для Windows, которое будет интегрироваться с вашим Джарвисом.",
+                "assignee": "Саламат и Кащей",
+                "dependency": "4",
+                "completed": false,
+                "imageUrl": "./img/ytrewq7.jpg"
+            },
+            {
+                "id": "8",
+                "title": "Предложить идею",
+                "description": "Предложить идею или же задачу",
+                "assignee": "Все",
+                "dependency": "1",
+                "completed": false,
+                "imageUrl": "./img/ytrewq8.jpg"
+            }
+        ];
+
+        const container = document.getElementById('tasksContainer');
+        const completedList = document.getElementById('completedList');
+        const modalRoot = document.getElementById('modalRoot');
+
+        async function loadCompletedTasks() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                data.forEach(d => {
+                    const task = tasks.find(t => t.id === d.id);
+                    if (task) {
+                        task.completed = true;
+                        task.report = d.report;
+                        task.completedBy = d.completedBy;
+                        task.completedAt = d.completedAt;
+                    }
+                });
+            } catch (e) { console.warn('Не удалось загрузить выполненные задачи с API', e); }
+        }
+
+        function renderTasks() {
+            container.innerHTML = '';
+            tasks.forEach(task => {
+                const blocked = task.dependency && !tasks.find(t => t.id === task.dependency).completed;
+                const card = document.createElement('div');
+                card.className = 'task-card' + (blocked ? ' blocked' : '');
+                card.innerHTML = `
+      <h2>${escapeHtml(task.title)}</h2>
+      <div class="assignee">Ответственный: ${escapeHtml(task.assignee)}</div>
+      <p>${escapeHtml(task.description)}</p>
+      ${task.imageUrl ? `<img src='${task.imageUrl}' width='100%' style='border-radius:8px;margin-top:4px'>` : ''}
+      <button class="btn" ${blocked || task.completed ? 'disabled' : ''}>Выполнить</button>
+    `;
+                container.appendChild(card);
+                if (!blocked && !task.completed) {
+                    card.querySelector('button').addEventListener('click', () => openCompleteModal(task));
+                }
+            });
+            renderCompleted();
+        }
+
+        function renderCompleted() {
+            completedList.innerHTML = '';
+            tasks.filter(t => t.completed).forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'completed-item';
+                div.innerHTML = `<strong>${escapeHtml(t.title)}</strong> (${escapeHtml(t.assignee)})<br>${escapeHtml(t.report || '')}<br><em>${t.completedAt ? new Date(t.completedAt).toLocaleString() : ''}</em>`;
+                completedList.appendChild(div);
+            });
+        }
+
+        async function saveTaskToAPI(task) {
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: task.id,
+                        title: task.title,
+                        assignee: task.assignee,
+                        report: task.report,
+                        completedBy: task.completedBy,
+                        completedAt: task.completedAt
+                    })
+                });
+            } catch (e) { console.warn('Ошибка при сохранении на API', e); }
+        }
+
+        function openCompleteModal(task) {
+            const modal = document.createElement('div'); modal.className = 'modal-backdrop';
+            modal.innerHTML = `
+    <div class="modal">
+      <h3>${escapeHtml(task.title)}</h3>
+      <p>Описание выполненной задачи:</p>
+      <textarea id="reportArea" placeholder="Например: использовал X, проверил Y..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px">
+        <button id="cancelBtn" class="btn" style="background:var(--danger)">Отмена</button>
+        <button id="saveBtn" class="btn">Сохранить</button>
+      </div>
+    </div>
+  `;
+            modalRoot.innerHTML = ''; modalRoot.appendChild(modal); modalRoot.style.display = 'flex';
+
+            modal.querySelector('#cancelBtn').addEventListener('click', () => { modalRoot.style.display = 'none'; });
+            modal.querySelector('#saveBtn').addEventListener('click', () => {
+                const report = modal.querySelector('#reportArea').value.trim();
+                if (!report) return alert('Введите описание выполнения');
+                task.completed = true;
+                task.report = report;
+                task.completedBy = 'участник';
+                task.completedAt = new Date().toISOString();
+                saveTaskToAPI(task).then(() => renderTasks());
+                modalRoot.style.display = 'none';
+            });
+        }
+
+        function escapeHtml(s) { if (!s) return ''; return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'); }
+
+        (async function init() {
+            await loadCompletedTasks();
+            renderTasks();
+        })();
+    </script>
+</body>
+
+</html>
